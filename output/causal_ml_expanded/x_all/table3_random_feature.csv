@@ -1,0 +1,3 @@
+model,ate_original,ate_with_noise,noise_value,noise_ci_low,noise_ci_high,noise_p,note,noise_rank,n_features
+LinearDML,2.0175352213407893,2.0170562493765805,0.013971549427252792,-0.22889217229942654,0.25683527115393207,0.9102259879249908,"noise 계수 (1 SD당 효과 변화, %p)",,
+CausalForestDML,2.014903935041453,2.0225299713189995,0.13591320797905904,,,,noise 중요도 (합 = 1),4.0,7.0

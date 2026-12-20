@@ -1,0 +1,11 @@
+model,nuisance,fold,r2
+LinearDML,T: 놀라움 점수 z_past,1,-0.15078646500396853
+LinearDML,T: 놀라움 점수 z_past,2,-0.08384949704525813
+LinearDML,T: 놀라움 점수 z_past,3,-0.1125781128278387
+LinearDML,T: 놀라움 점수 z_past,4,-0.04815523956469403
+LinearDML,T: 놀라움 점수 z_past,5,-0.08495989573214358
+LinearDML,"Y: CAR[0,+1]",1,-0.0878748641187792
+LinearDML,"Y: CAR[0,+1]",2,-0.07291909264759733
+LinearDML,"Y: CAR[0,+1]",3,-0.1045780853751821
+LinearDML,"Y: CAR[0,+1]",4,-0.06829916537457525
+LinearDML,"Y: CAR[0,+1]",5,-0.09176613855937443

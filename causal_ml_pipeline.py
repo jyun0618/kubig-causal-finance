@@ -1,7 +1,12 @@
 """Causal ML (RQ1) 전체 실행 → output/causal_ml/ 에 CSV · 그림 저장.
 
-    python causal_ml_pipeline.py            # 지금까지 구현된 모든 단계
-    python causal_ml_pipeline.py data       # 1단계: 데이터 준비 · 점검 · 겹침 그림
+    python causal_ml_pipeline.py            # 기존 70개사: 모든 단계 (data → linear → forest → compare → validate → large → figures)
+    python causal_ml_pipeline.py data       # 1단계만: 데이터 준비 · 점검 · 겹침 그림
+
+표본 확장 (src/causal_ml/expand.py, 결과는 output/causal_ml_expanded/<표본>/):
+    python causal_ml_pipeline.py expand_data                 # 새 회사 수집 → events_expanded.csv (data/raw/us_expanded/ 캐시)
+    python causal_ml_pipeline.py --sample x_all              # 표본: x_orig_gics | x_new | x_all | x_all_clean
+    python causal_ml_pipeline.py expand_compare              # 표본별 결과 비교표 → compare_samples.csv
 
 명세: docs/causal-ml-rq1.md (단계마다 결과를 확인받고 다음 단계를 추가한다)
 events.csv는 읽기만 한다. 주가 캐시(data/raw/us/prices.csv)가 없으면 먼저
@@ -27,9 +32,21 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", category=UserWarning)
 
 
+SAMPLE = "main"  # --sample 로 바꾼다 (rq1.SAMPLES)
+
+
+def _data(check=True):
+    return rq1.prepare_data(check=check, sample=SAMPLE)
+
+
+def out_dir(sample):
+    from src.causal_ml.expand import OUT_X
+    return rq1.OUT if sample == "main" else OUT_X / sample
+
+
 def step_data(out=rq1.OUT):
     (out / "figures").mkdir(parents=True, exist_ok=True)
-    d = rq1.prepare_data(check=False)
+    d = _data(check=False)
     chk = rq1.check_car01(d)  # 불일치면 여기서 멈춘다
     ds = rq1.design(d)
 
@@ -65,7 +82,7 @@ def step_data(out=rq1.OUT):
 
 def _load(drop_large=False):
     """분석 표본과 모델 입력. drop_large면 |car01| > 10 발표를 빼되, X 표준화는 메인 표본 기준을 그대로 쓴다."""
-    d = rq1.prepare_data()
+    d = _data()
     scale = rq1.design(d)["scale"]
     if drop_large:
         d = d[d.car01.abs() <= rq1.LARGE_CAR].reset_index(drop=True)
@@ -83,7 +100,7 @@ def step_linear(out=rq1.OUT, n_boot=200, drop_large=False):
 
     ate = rq1.ate_table(est, ds["X"], d.industry, "LinearDML")
     ate = ate.merge(rq1.boot_summary(draws, "ate:").rename(columns={"key": "sample"}), on="sample", how="left")
-    t1 = rq1.upsert(out / "table1_ate.csv", pd.concat([rq1.regression_rows(drop_large), ate], ignore_index=True))
+    t1 = rq1.upsert(out / "table1_ate.csv", pd.concat([rq1.regression_rows(drop_large) if SAMPLE == "main" else None, ate], ignore_index=True))
 
     coef = rq1.linear_coef_table(est, ds["X"])
     coef = coef.merge(rq1.boot_summary(draws, "coef:").rename(columns={"key": "term"}), on="term", how="left")
@@ -142,7 +159,7 @@ def step_compare(out=rq1.OUT, drop_large=False):
 def step_validate(out=rq1.OUT):
     """5단계: 표3 검증 4개 (시간 분할 · 점수 섞기 · 랜덤 변수 추가 · 80% 재표본)."""
     log = lambda m: print(m, flush=True)  # noqa: E731
-    d = rq1.prepare_data()
+    d = _data()
     ds = rq1.design(d)
     t1 = pd.read_csv(out / "table1_ate.csv")
     full_ate = {m: float(t1[(t1.model == m) & (t1["sample"] == "전체")].ate.iloc[0]) for m in rq1.MODELS}
@@ -244,12 +261,124 @@ def step_figures(out=rq1.OUT):
     print("저장:", sorted(x.name for x in f.iterdir()))
 
 
-STEPS = {"data": step_data, "linear": step_linear, "forest": step_forest, "compare": step_compare,
+def step_expand_data():
+    """확장 0단계: 회사 목록 → 새 회사 실적 · 주가 수집(별도 캐시) → 이벤트 표 (output/causal_ml_expanded/events_expanded.csv)."""
+    from src.causal_ml import expand as X
+    log = lambda m: print(m, flush=True)  # noqa: E731
+    X.CFG.mkdir(parents=True, exist_ok=True)
+    X.OUT_X.mkdir(parents=True, exist_ok=True)
+    u = X.build_universe()
+    u.to_csv(X.UNIVERSE, index=False)
+    newt = u.loc[u.source == "new", "ticker"].tolist()
+    log(f"회사: 기존 {int((u.source == 'original').sum())} + 새 후보 {len(newt)}")
+    failed_e = X.fetch_earnings_new(newt, log=log)
+    log(f"실적을 못 받은 회사 {len(failed_e)}: {failed_e}")
+    if not X.PRICES_X.exists():
+        _, failed_p = X.fetch_prices_new(newt)
+        log(f"주가를 못 받은 회사 {len(failed_p)}: {failed_p}")
+    ev, ev_all_new = X.build_expanded_events(u)
+    ev.to_csv(X.EVENTS_X, index=False)
+    cnt = ev.groupby(["industry", "source"]).agg(firms=("ticker", "nunique"), events=("eid", "size")).unstack()
+    log(f"\n메인 표본 (in_main_sample):\n{cnt}")
+    no_ev = sorted(set(newt) - set(ev.ticker))
+    log(f"\n메인 표본에 이벤트가 하나도 없는 새 후보 {len(no_ev)}: {no_ev}")
+    return ev
+
+
+def _sample_summary(o):
+    """한 표본 폴더의 결과 → (항목, 값) 목록. 없는 파일은 건너뛴다."""
+    R = []
+    add = lambda k, v: R.append((k, v))  # noqa: E731
+    rd = lambda f: pd.read_csv(o / f) if (o / f).exists() else None  # noqa: E731
+    t1 = rd("table1_ate.csv")
+    if t1 is None:
+        return R
+    a = t1.set_index(["model", "sample"])
+    n = a.loc[("LinearDML", "전체"), "n"] if ("LinearDML", "전체") in a.index else np.nan
+    add("발표 수", int(n))
+    dc = rd("data_check.csv")
+    if dc is not None:
+        add("회사 수", int(dc.set_index("item").value.get("회사 수", np.nan)))
+    for m in rq1.MODELS:
+        for s in rq1.SAMPLE_ORDER:
+            if (m, s) not in a.index:
+                continue
+            r = a.loc[(m, s)]
+            lo, hi = (r.boot_ci_low, r.boot_ci_high) if pd.notna(r.get("boot_ci_low")) else (r.ci_low, r.ci_high)
+            add(f"평균 효과 {m} · {s}", f"{r.ate:.2f} [{lo:.2f}, {hi:.2f}]")
+    co = rd("table2_lineardml_coef.csv")
+    if co is not None:
+        for r in co[co.term != "(절편)"].itertuples():
+            sig = "*" if (r.boot_ci_low > 0 or r.boot_ci_high < 0) else ""
+            add(f"LinearDML 계수 · {rq1.FEATURE_KO.get(r.term, r.term)}", f"{r.coef:+.2f}{sig}")
+    im = rd("table2_forest_importance.csv")
+    if im is not None:
+        add("숲 중요도 상위 3", " > ".join(rq1.FEATURE_KO.get(f, f) for f in im.feature[:3]))
+    ts = rd("table3_time_split.csv")
+    if ts is not None:
+        for m in rq1.MODELS:
+            t = ts[ts.model == m].set_index("group").slope
+            add(f"시간 분할 {m} (작음/중간/큼 실제 기울기)", f"{t['작음']:.2f} / {t['중간']:.2f} / {t['큼']:.2f}")
+            add(f"시간 분할 {m} 순서 맞음", bool(t["작음"] < t["중간"] < t["큼"]))
+    sh = rd("table3_shuffle.csv")
+    if sh is not None:
+        for r in sh.itertuples():
+            add(f"점수 섞기 평균 효과 {r.model}", f"{r.mean:.2f}")
+    rf = rd("table3_random_feature.csv")
+    if rf is not None:
+        r = rf[rf.model == "CausalForestDML"].iloc[0]
+        add("난수 변수 숲 중요도 (순위)", f"{r.noise_value:.2f} ({int(r.noise_rank)}/{int(r.n_features)})")
+    ss = rd("table3_subsample.csv")
+    if ss is not None:
+        for m in rq1.MODELS:
+            add(f"80% 재표본 1위 특성 같은 비율 {m}", f"{ss[ss.model == m].share_top1_same.iloc[0]:.0%}")
+    ex = rd("excl_large/main_vs_excl_table1.csv")
+    if ex is not None:
+        e = ex.set_index(["model", "sample"])
+        for m in rq1.MODELS:
+            add(f"큰 발표 제외 평균 효과 {m}", f"{e.loc[(m, '전체'), 'ate_excl']:.2f}")
+    ec = rd("excl_large/table2_lineardml_coef.csv")
+    if ec is not None:
+        for r in ec[ec.term.isin(rq1.X_CONT)].itertuples():
+            sig = "*" if (r.boot_ci_low > 0 or r.boot_ci_high < 0) else ""
+            add(f"큰 발표 제외 LinearDML 계수 · {rq1.FEATURE_KO[r.term]}", f"{r.coef:+.2f}{sig}")
+    return R
+
+
+def step_expand_compare():
+    """표본별 결과를 한 표로: output/causal_ml_expanded/compare_samples.csv. * = 회사 단위 부트스트랩 95% 구간이 0을 벗어남."""
+    from src.causal_ml.expand import OUT_X
+    cols, rows = [], {}
+    for smp in rq1.SAMPLES:
+        o = out_dir(smp)
+        R = _sample_summary(o)
+        if not R:
+            continue
+        cols.append(smp)
+        for k, v in R:
+            rows.setdefault(k, {})[smp] = v
+    tab = pd.DataFrame.from_dict(rows, orient="index")[cols].rename_axis("항목")
+    tab.to_csv(OUT_X / "compare_samples.csv")
+    with pd.option_context("display.width", 250, "display.max_columns", 10, "display.max_colwidth", 40):
+        print(tab.fillna("").to_string())
+    return tab
+
+
+STEPS = {"expand_data": step_expand_data, "expand_compare": step_expand_compare, "data": step_data, "linear": step_linear, "forest": step_forest, "compare": step_compare,
          "validate": step_validate, "large": step_large, "figures": step_figures}
 
 if __name__ == "__main__":
     np.random.seed(rq1.SEED)
-    names = sys.argv[1:] or list(STEPS)
+    args = sys.argv[1:]
+    if "--sample" in args:
+        k = args.index("--sample")
+        SAMPLE = args[k + 1]
+        del args[k:k + 2]
+    if SAMPLE not in rq1.SAMPLES:
+        raise SystemExit(f"--sample 은 {list(rq1.SAMPLES)} 중 하나")
+    names = args or [n for n in STEPS if not n.startswith("expand")]  # 확장 단계는 이름을 줘야 돈다
+    out = out_dir(SAMPLE)
+    print(f"표본: {SAMPLE} ({rq1.SAMPLES[SAMPLE]}) → {out}")
     for n in names:
         print(f"\n===== {n} =====")
-        STEPS[n]()
+        STEPS[n]() if n.startswith("expand") else STEPS[n](out=out)

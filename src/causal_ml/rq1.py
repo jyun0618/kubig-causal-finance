@@ -42,10 +42,32 @@ CAR_TOL = 1e-3  # car01_check와 car01의 허용 차이 (%p)
 
 
 # ---------------------------------------------------------------- 데이터 준비
-def load_sample(root=OUT_DIR):
-    """세 산업 events.csv를 합쳐 공통 메인 표본(in_main_sample)만 남긴다."""
-    ev = load_events(root, INDUSTRIES)
-    d = ev[ev.in_main_sample.astype(str).str.lower().eq("true")].copy()
+# 표본 이름 → 설명. main = 기존 70개사 (events.csv). x_* = 확장 표본 (src/causal_ml/expand.py가 만든 events_expanded.csv)
+SAMPLES = {
+    "main": "기존 70개사",
+    "x_orig_gics": "기존 70개사, 통제용 세부 업종만 GICS로 (확장 표본과 같은 정의인지 확인용)",
+    "x_new": "새 회사만",
+    "x_all": "기존 + 새 회사",
+    "x_all_clean": "기존 + 새 회사, 새 회사의 점검 표시(flag_eps · flag_date) 건 제외",
+}
+
+
+def load_sample(root=OUT_DIR, sample="main"):
+    """메인 표본(in_main_sample). sample로 확장 표본을 고른다."""
+    if sample == "main":
+        ev = load_events(root, INDUSTRIES)
+        d = ev[ev.in_main_sample.astype(str).str.lower().eq("true")].copy()
+    else:
+        from src.causal_ml.expand import EVENTS_X
+        d = pd.read_csv(EVENTS_X)
+        if sample == "x_orig_gics":
+            d = d[d.source == "original"]
+        elif sample == "x_new":
+            d = d[d.source == "new"]
+        elif sample == "x_all_clean":
+            d = d[~((d.source == "new") & (d.flag_eps.astype(bool) | d.flag_date.astype(bool)))]
+        elif sample != "x_all":
+            raise ValueError(f"모르는 표본: {sample}")
     d["announce_date"] = pd.to_datetime(d.announce_date)
     return d.reset_index(drop=True)
 
@@ -85,9 +107,12 @@ def check_car01(d, tol=CAR_TOL):
     return res
 
 
-def prepare_data(prices_path=None, check=True):
-    """메인 표본 1,325건 + pre_car · log_dvol · vol_pre. check=True면 car01 일치를 확인한다."""
-    d = load_sample()
+def prepare_data(prices_path=None, check=True, sample="main"):
+    """메인 표본 + pre_car · log_dvol · vol_pre. check=True면 car01 일치를 확인한다. 확장 표본은 확장 주가 캐시를 쓴다."""
+    if sample != "main" and prices_path is None:
+        from src.causal_ml.expand import PRICES_X
+        prices_path = PRICES_X
+    d = load_sample(sample=sample)
     d = add_price_controls(d, prices_path)
     d = add_vol_pre(d, prices_path)
     if check:

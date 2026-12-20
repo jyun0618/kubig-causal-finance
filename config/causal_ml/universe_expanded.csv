@@ -1,0 +1,238 @@
+ticker,name,industry,gics,gics_source,subgroup_orig,sp_index,source
+TRV,Travelers Companies (The),insurance,Property & Casualty Insurance,위키백과 S&P 1500,large_multiline,sp500,original
+CB,Chubb Limited,insurance,Property & Casualty Insurance,위키백과 S&P 1500,large_multiline,sp500,original
+AIG,American International Group,insurance,Multi-line Insurance,위키백과 S&P 1500,large_multiline,sp500,original
+HIG,Hartford (The),insurance,Property & Casualty Insurance,위키백과 S&P 1500,large_multiline,sp500,original
+CNA,,insurance,Property & Casualty Insurance,Yahoo 업종으로 대응,large_multiline,,original
+CINF,Cincinnati Financial,insurance,Property & Casualty Insurance,위키백과 S&P 1500,large_multiline,sp500,original
+ALL,Allstate,insurance,Property & Casualty Insurance,위키백과 S&P 1500,personal_lines,sp500,original
+MCY,Mercury General,insurance,Property & Casualty Insurance,위키백과 S&P 1500,personal_lines,sp600,original
+KMPR,Kemper Corporation,insurance,Multi-line Insurance,위키백과 S&P 1500,personal_lines,sp600,original
+HCI,"HCI Group, Inc.",insurance,Property & Casualty Insurance,위키백과 S&P 1500,personal_lines,sp600,original
+WRB,W. R. Berkley Corporation,insurance,Property & Casualty Insurance,위키백과 S&P 1500,specialty_reins,sp500,original
+MKL,,insurance,Property & Casualty Insurance,Yahoo 업종으로 대응,specialty_reins,,original
+ACGL,Arch Capital Group,insurance,Property & Casualty Insurance,위키백과 S&P 1500,specialty_reins,sp500,original
+AXS,,insurance,Property & Casualty Insurance,Yahoo 업종으로 대응,specialty_reins,,original
+KNSL,Kinsale Capital Group,insurance,Property & Casualty Insurance,위키백과 S&P 1500,specialty_reins,sp400,original
+RLI,RLI Corp.,insurance,Property & Casualty Insurance,위키백과 S&P 1500,specialty_reins,sp400,original
+SIGI,Selective Insurance Group,insurance,Property & Casualty Insurance,위키백과 S&P 1500,specialty_reins,sp400,original
+AFG,American Financial Group,insurance,Multi-line Insurance,위키백과 S&P 1500,specialty_reins,sp400,original
+THG,Hanover Insurance,insurance,Property & Casualty Insurance,위키백과 S&P 1500,specialty_reins,sp400,original
+ORI,Old Republic International,insurance,Property & Casualty Insurance,위키백과 S&P 1500,specialty_reins,sp400,original
+PLMR,"Palomar Holdings, Inc.",insurance,Property & Casualty Insurance,위키백과 S&P 1500,specialty_reins,sp600,original
+RNR,RenaissanceRe,insurance,Reinsurance,위키백과 S&P 1500,specialty_reins,sp400,original
+EG,Everest Group,insurance,Reinsurance,위키백과 S&P 1500,specialty_reins,sp500,original
+LLY,Lilly (Eli),bio,Pharmaceuticals,위키백과 S&P 1500,pharma,sp500,original
+MRK,Merck & Co.,bio,Pharmaceuticals,위키백과 S&P 1500,pharma,sp500,original
+PFE,Pfizer,bio,Pharmaceuticals,위키백과 S&P 1500,pharma,sp500,original
+BMY,Bristol Myers Squibb,bio,Pharmaceuticals,위키백과 S&P 1500,pharma,sp500,original
+JNJ,Johnson & Johnson,bio,Pharmaceuticals,위키백과 S&P 1500,pharma,sp500,original
+ABBV,AbbVie,bio,Biotechnology,위키백과 S&P 1500,biotech,sp500,original
+AMGN,Amgen,bio,Biotechnology,위키백과 S&P 1500,biotech,sp500,original
+GILD,Gilead Sciences,bio,Biotechnology,위키백과 S&P 1500,biotech,sp500,original
+VRTX,Vertex Pharmaceuticals,bio,Biotechnology,위키백과 S&P 1500,biotech,sp500,original
+REGN,Regeneron Pharmaceuticals,bio,Biotechnology,위키백과 S&P 1500,biotech,sp500,original
+BIIB,Biogen,bio,Biotechnology,위키백과 S&P 1500,biotech,sp500,original
+TMO,Thermo Fisher Scientific,bio,Life Sciences Tools & Services,위키백과 S&P 1500,tools,sp500,original
+DHR,Danaher Corporation,bio,Life Sciences Tools & Services,위키백과 S&P 1500,tools,sp500,original
+IQV,IQVIA,bio,Life Sciences Tools & Services,위키백과 S&P 1500,tools,sp500,original
+CRL,Charles River Laboratories,bio,Life Sciences Tools & Services,위키백과 S&P 1500,tools,sp500,original
+A,Agilent Technologies,bio,Life Sciences Tools & Services,위키백과 S&P 1500,tools,sp500,original
+WAT,Waters Corporation,bio,Life Sciences Tools & Services,위키백과 S&P 1500,tools,sp500,original
+AAPL,Apple Inc.,it,"Technology Hardware, Storage & Peripherals",위키백과 S&P 1500,hardware_storage,sp500,original
+DELL,Dell Technologies,it,"Technology Hardware, Storage & Peripherals",위키백과 S&P 1500,hardware_storage,sp500,original
+HPQ,HP Inc.,it,"Technology Hardware, Storage & Peripherals",위키백과 S&P 1500,hardware_storage,sp500,original
+MSFT,Microsoft,it,Systems Software,위키백과 S&P 1500,software,sp500,original
+ORCL,Oracle Corporation,it,Application Software,위키백과 S&P 1500,software,sp500,original
+ADBE,Adobe Inc.,it,Application Software,위키백과 S&P 1500,software,sp500,original
+CRM,Salesforce,it,Application Software,위키백과 S&P 1500,software,sp500,original
+INTU,Intuit,it,Application Software,위키백과 S&P 1500,software,sp500,original
+NOW,ServiceNow,it,Systems Software,위키백과 S&P 1500,software,sp500,original
+PANW,Palo Alto Networks,it,Systems Software,위키백과 S&P 1500,software,sp500,original
+SNPS,Synopsys,it,Application Software,위키백과 S&P 1500,software,sp500,original
+WDAY,"Workday, Inc.",it,Application Software,위키백과 S&P 1500,software,sp500,original
+ADSK,Autodesk,it,Application Software,위키백과 S&P 1500,software,sp500,original
+DDOG,Datadog,it,Application Software,위키백과 S&P 1500,software,sp500,original
+CRWD,CrowdStrike,it,Systems Software,위키백과 S&P 1500,software,sp500,original
+CDNS,Cadence Design Systems,it,Application Software,위키백과 S&P 1500,software,sp500,original
+FTNT,Fortinet,it,Systems Software,위키백과 S&P 1500,software,sp500,original
+PLTR,Palantir Technologies,it,Application Software,위키백과 S&P 1500,software,sp500,original
+CSCO,Cisco,it,Communications Equipment,위키백과 S&P 1500,comm_equipment,sp500,original
+ANET,Arista Networks,it,Communications Equipment,위키백과 S&P 1500,comm_equipment,sp500,original
+MSI,Motorola Solutions,it,Communications Equipment,위키백과 S&P 1500,comm_equipment,sp500,original
+APH,Amphenol,it,Electronic Components,위키백과 S&P 1500,electronics,sp500,original
+ROP,Roper Technologies,it,Electronic Equipment & Instruments,위키백과 S&P 1500,electronics,sp500,original
+TEL,TE Connectivity,it,Electronic Manufacturing Services,위키백과 S&P 1500,electronics,sp500,original
+KEYS,Keysight Technologies,it,Electronic Equipment & Instruments,위키백과 S&P 1500,electronics,sp500,original
+GLW,Corning Inc.,it,Electronic Components,위키백과 S&P 1500,electronics,sp500,original
+ZBRA,Zebra Technologies,it,Electronic Equipment & Instruments,위키백과 S&P 1500,electronics,sp500,original
+ACN,Accenture,it,IT Consulting & Other Services,위키백과 S&P 1500,it_services,sp500,original
+IBM,IBM,it,IT Consulting & Other Services,위키백과 S&P 1500,it_services,sp500,original
+CTSH,Cognizant,it,IT Consulting & Other Services,위키백과 S&P 1500,it_services,sp500,original
+AIZ,Assurant,insurance,Multi-line Insurance,위키백과 S&P 1500,,sp500,new
+CIEN,Ciena,it,Communications Equipment,위키백과 S&P 1500,,sp500,new
+COHR,Coherent Corp.,it,Electronic Components,위키백과 S&P 1500,,sp500,new
+P,Everpure,it,"Technology Hardware, Storage & Peripherals",위키백과 S&P 1500,,sp500,new
+FFIV,"F5, Inc.",it,Communications Equipment,위키백과 S&P 1500,,sp500,new
+FICO,Fair Isaac,it,Application Software,위키백과 S&P 1500,,sp500,new
+FLEX,Flex Ltd.,it,Electronic Manufacturing Services,위키백과 S&P 1500,,sp500,new
+IT,Gartner,it,IT Consulting & Other Services,위키백과 S&P 1500,,sp500,new
+GEN,Gen Digital,it,Systems Software,위키백과 S&P 1500,,sp500,new
+HPE,Hewlett Packard Enterprise,it,"Technology Hardware, Storage & Peripherals",위키백과 S&P 1500,,sp500,new
+ILMN,"Illumina, Inc.",bio,Life Sciences Tools & Services,위키백과 S&P 1500,,sp500,new
+INCY,Incyte,bio,Biotechnology,위키백과 S&P 1500,,sp500,new
+JBL,Jabil,it,Electronic Manufacturing Services,위키백과 S&P 1500,,sp500,new
+L,Loews Corporation,insurance,Multi-line Insurance,위키백과 S&P 1500,,sp500,new
+LITE,Lumentum,it,Communications Equipment,위키백과 S&P 1500,,sp500,new
+MTD,Mettler Toledo,bio,Life Sciences Tools & Services,위키백과 S&P 1500,,sp500,new
+MRNA,Moderna,bio,Biotechnology,위키백과 S&P 1500,,sp500,new
+NTAP,NetApp,it,"Technology Hardware, Storage & Peripherals",위키백과 S&P 1500,,sp500,new
+OKTA,"Okta, Inc.",it,Application Software,위키백과 S&P 1500,,sp500,new
+PGR,Progressive Corporation,insurance,Property & Casualty Insurance,위키백과 S&P 1500,,sp500,new
+PTC,PTC Inc.,it,Application Software,위키백과 S&P 1500,,sp500,new
+SNDK,Sandisk,it,"Technology Hardware, Storage & Peripherals",위키백과 S&P 1500,,sp500,new
+STX,Seagate Technology,it,"Technology Hardware, Storage & Peripherals",위키백과 S&P 1500,,sp500,new
+SMCI,Supermicro,it,"Technology Hardware, Storage & Peripherals",위키백과 S&P 1500,,sp500,new
+TDY,Teledyne Technologies,it,Electronic Equipment & Instruments,위키백과 S&P 1500,,sp500,new
+TRMB,Trimble Inc.,it,Application Software,위키백과 S&P 1500,,sp500,new
+TWLO,Twilio,it,Systems Software,위키백과 S&P 1500,,sp500,new
+TYL,Tyler Technologies,it,Application Software,위키백과 S&P 1500,,sp500,new
+VTRS,Viatris,bio,Pharmaceuticals,위키백과 S&P 1500,,sp500,new
+WDC,Western Digital,it,"Technology Hardware, Storage & Peripherals",위키백과 S&P 1500,,sp500,new
+ZTS,Zoetis,bio,Pharmaceuticals,위키백과 S&P 1500,,sp500,new
+APPF,AppFolio,it,Application Software,위키백과 S&P 1500,,sp400,new
+ARWR,Arrowhead Pharmaceuticals,bio,Biotechnology,위키백과 S&P 1500,,sp400,new
+AVTR,Avantor,bio,Life Sciences Tools & Services,위키백과 S&P 1500,,sp400,new
+BDC,Belden Inc.,it,Electronic Components,위키백과 S&P 1500,,sp400,new
+BILL,Bill Holdings,it,Application Software,위키백과 S&P 1500,,sp400,new
+BIO,Bio-Rad Laboratories,bio,Life Sciences Tools & Services,위키백과 S&P 1500,,sp400,new
+BMRN,BioMarin Pharmaceutical,bio,Biotechnology,위키백과 S&P 1500,,sp400,new
+BSY,Bentley Systems,it,Application Software,위키백과 S&P 1500,,sp400,new
+CGNX,Cognex,it,Electronic Equipment & Instruments,위키백과 S&P 1500,,sp400,new
+CORT,Corcept Therapeutics,bio,Pharmaceuticals,위키백과 S&P 1500,,sp400,new
+CVLT,CommVault Systems,it,Systems Software,위키백과 S&P 1500,,sp400,new
+CXT,Crane NXT,it,Electronic Equipment & Instruments,위키백과 S&P 1500,,sp400,new
+CYTK,Cytokinetics,bio,Biotechnology,위키백과 S&P 1500,,sp400,new
+DBX,Dropbox,it,Application Software,위키백과 S&P 1500,,sp400,new
+DLB,Dolby,it,Application Software,위키백과 S&P 1500,,sp400,new
+DOCU,Docusign,it,Application Software,위키백과 S&P 1500,,sp400,new
+DT,Dynatrace,it,Application Software,위키백과 S&P 1500,,sp400,new
+ELAN,Elanco,bio,Pharmaceuticals,위키백과 S&P 1500,,sp400,new
+EXEL,Exelixis,bio,Biotechnology,위키백과 S&P 1500,,sp400,new
+FAF,First American Financial Corporation,insurance,Property & Casualty Insurance,위키백과 S&P 1500,,sp400,new
+FN,Fabrinet,it,Electronic Manufacturing Services,위키백과 S&P 1500,,sp400,new
+FNF,Fidelity National Financial,insurance,Property & Casualty Insurance,위키백과 S&P 1500,,sp400,new
+GWRE,Guidewire Software,it,Application Software,위키백과 S&P 1500,,sp400,new
+HALO,Halozyme,bio,Biotechnology,위키백과 S&P 1500,,sp400,new
+HUBS,HubSpot,it,Application Software,위키백과 S&P 1500,,sp400,new
+IDCC,InterDigital,it,Communications Equipment,위키백과 S&P 1500,,sp400,new
+IPGP,IPG Photonics,it,Electronic Manufacturing Services,위키백과 S&P 1500,,sp400,new
+JAZZ,Jazz Pharmaceuticals,bio,Pharmaceuticals,위키백과 S&P 1500,,sp400,new
+KD,Kyndryl,it,IT Consulting & Other Services,위키백과 S&P 1500,,sp400,new
+KRYS,Krystal Biotech,bio,Biotechnology,위키백과 S&P 1500,,sp400,new
+LFUS,Littelfuse,it,Electronic Components,위키백과 S&P 1500,,sp400,new
+MANH,Manhattan Associates,it,Application Software,위키백과 S&P 1500,,sp400,new
+MEDP,Medpace,bio,Life Sciences Tools & Services,위키백과 S&P 1500,,sp400,new
+MTG,MGIC Investment Corporation,insurance,Reinsurance,위키백과 S&P 1500,,sp400,new
+NBIX,Neurocrine Biosciences,bio,Biotechnology,위키백과 S&P 1500,,sp400,new
+NOVT,Novanta,it,Electronic Equipment & Instruments,위키백과 S&P 1500,,sp400,new
+NTNX,Nutanix,it,Systems Software,위키백과 S&P 1500,,sp400,new
+PATH,UiPath,it,Systems Software,위키백과 S&P 1500,,sp400,new
+PEGA,Pegasystems,it,Application Software,위키백과 S&P 1500,,sp400,new
+QLYS,Qualys,it,Systems Software,위키백과 S&P 1500,,sp400,new
+RGA,Reinsurance Group of America,insurance,Reinsurance,위키백과 S&P 1500,,sp400,new
+RGEN,Repligen,bio,Biotechnology,위키백과 S&P 1500,,sp400,new
+ROIV,Roivant Sciences,bio,Biotechnology,위키백과 S&P 1500,,sp400,new
+SANM,Sanmina Corporation,it,Electronic Manufacturing Services,위키백과 S&P 1500,,sp400,new
+TTMI,TTM Technologies,it,Electronic Manufacturing Services,위키백과 S&P 1500,,sp400,new
+UTHR,United Therapeutics,bio,Biotechnology,위키백과 S&P 1500,,sp400,new
+VIAV,Viavi Solutions,it,Communications Equipment,위키백과 S&P 1500,,sp400,new
+VNT,Vontier,it,Electronic Equipment & Instruments,위키백과 S&P 1500,,sp400,new
+ACAD,Acadia Pharmaceuticals,bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+ACIW,ACI Worldwide,it,Application Software,위키백과 S&P 1500,,sp600,new
+ADEA,"Adeia, Inc.",it,IT Consulting & Other Services,위키백과 S&P 1500,,sp600,new
+ADIG,ADI Global Distribution,it,Electronic Equipment & Instruments,위키백과 S&P 1500,,sp600,new
+ADMA,"ADMA Biologics, Inc.",bio,Biotechnology,위키백과 S&P 1500,,sp600,new
+AGO,Assured Guaranty Ltd.,insurance,Property & Casualty Insurance,위키백과 S&P 1500,,sp600,new
+AGYS,"Agilysys, Inc.",it,Application Software,위키백과 S&P 1500,,sp600,new
+ALKS,Alkermes plc,bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+ALRM,"Alarm.Com, Inc.",it,Application Software,위키백과 S&P 1500,,sp600,new
+AMPH,"Amphstar Pharmaceuticals, Inc.",bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+AMRX,Amneal Pharmaceuticals,bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+AMSF,"Amerisafe, Inc.",insurance,Property & Casualty Insurance,위키백과 S&P 1500,,sp600,new
+ANIP,"ANI Pharmaceuticals, Inc.",bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+ARLO,Arlo Technologies,it,Communications Equipment,위키백과 S&P 1500,,sp600,new
+ATEN,"A10 Networks, Inc.",it,Systems Software,위키백과 S&P 1500,,sp600,new
+AZTA,"Azenta, Inc.",bio,Life Sciences Tools & Services,위키백과 S&P 1500,,sp600,new
+BHE,"Benchmark Electronics, Inc.",it,Electronic Manufacturing Services,위키백과 S&P 1500,,sp600,new
+BL,"BlackLine Systems, Inc.",it,Application Software,위키백과 S&P 1500,,sp600,new
+BLKB,Blackbaud,it,Application Software,위키백과 S&P 1500,,sp600,new
+BMI,"Badger Meter, Inc.",it,Electronic Equipment & Instruments,위키백과 S&P 1500,,sp600,new
+BOX,"Box, Inc.",it,Application Software,위키백과 S&P 1500,,sp600,new
+CALX,Calix,it,Application Software,위키백과 S&P 1500,,sp600,new
+COLL,"Collegium Pharmaceutical, Inc.",bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+CRSR,Corsair Gaming,it,"Technology Hardware, Storage & Peripherals",위키백과 S&P 1500,,sp600,new
+CTS,CTS Corporation,it,Electronic Manufacturing Services,위키백과 S&P 1500,,sp600,new
+CXM,"Sprinklr, Inc.",it,Application Software,위키백과 S&P 1500,,sp600,new
+DBD,Diebold Nixdorf,it,Electronic Equipment & Instruments,위키백과 S&P 1500,,sp600,new
+DGII,Digi International Inc.,it,Communications Equipment,위키백과 S&P 1500,,sp600,new
+DXC,DXC Technology,it,IT Consulting & Other Services,위키백과 S&P 1500,,sp600,new
+EFOR,Everforth Inc.,it,IT Consulting & Other Services,위키백과 S&P 1500,,sp600,new
+EIG,"Employers Holdings, Inc.",insurance,Property & Casualty Insurance,위키백과 S&P 1500,,sp600,new
+EPAM,EPAM Systems,it,IT Consulting & Other Services,위키백과 S&P 1500,,sp600,new
+EXTR,"Extreme Networks, Inc.",it,Communications Equipment,위키백과 S&P 1500,,sp600,new
+FIVN,"Five9, Inc.",it,Application Software,위키백과 S&P 1500,,sp600,new
+FRSH,Freshworks,it,Application Software,위키백과 S&P 1500,,sp600,new
+FTRE,Fortrea,bio,Biotechnology,위키백과 S&P 1500,,sp600,new
+GNW,"Genworth Financial, Inc.",insurance,Multi-line Insurance,위키백과 S&P 1500,,sp600,new
+HLIT,Harmonic Inc.,it,Communications Equipment,위키백과 S&P 1500,,sp600,new
+HMN,Horace Mann Educators Corporation,insurance,Multi-line Insurance,위키백과 S&P 1500,,sp600,new
+HRMY,"Harmony Biosciences Holdings, Inc.",bio,Biotechnology,위키백과 S&P 1500,,sp600,new
+INDV,Indivior,bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+INVA,"Innoviva, Inc.",bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+ITRI,"Itron, Inc.",it,Electronic Equipment & Instruments,위키백과 S&P 1500,,sp600,new
+KN,Knowles Corporation,it,Electronic Components,위키백과 S&P 1500,,sp600,new
+LIF,Life360,it,Application Software,위키백과 S&P 1500,,sp600,new
+LGND,"Ligand Pharmaceuticals, Inc.",bio,Biotechnology,위키백과 S&P 1500,,sp600,new
+LNC,Lincoln Financial,insurance,Multi-line Insurance,위키백과 S&P 1500,,sp600,new
+LQDA,Liquidia Corporation,bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+MIR,"Mirion Technologies, Inc.",it,Electronic Equipment & Instruments,위키백과 S&P 1500,,sp600,new
+NABL,"N-able, Inc.",it,Systems Software,위키백과 S&P 1500,,sp600,new
+NSSC,Napco Security Technologies,it,Electronic Equipment & Instruments,위키백과 S&P 1500,,sp600,new
+NTCT,"NETSCOUT Systems, Inc.",it,Communications Equipment,위키백과 S&P 1500,,sp600,new
+OGN,Organon & Co.,bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+OSIS,"OSI Systems, Inc.",it,Electronic Equipment & Instruments,위키백과 S&P 1500,,sp600,new
+PAHC,Phibro Animal Health,bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+PBH,Prestige Consumer Healthcare,bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+PCRX,"Pacira BioSciences, Inc.",bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+PI,"Impinj, Inc.",it,Electronic Equipment & Instruments,위키백과 S&P 1500,,sp600,new
+PLXS,Plexus Corp.,it,Electronic Manufacturing Services,위키백과 S&P 1500,,sp600,new
+PRGO,Perrigo,bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+PRGS,Progress Software Corporation,it,Systems Software,위키백과 S&P 1500,,sp600,new
+PTCT,"PTC Therapeutics, Inc.",bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+PTGX,"Protagonist Therapeutics, Inc.",bio,Biotechnology,위키백과 S&P 1500,,sp600,new
+QTWO,"Q2 Holdings, Inc.",it,Application Software,위키백과 S&P 1500,,sp600,new
+RAMP,"LiveRamp Holdings, Inc.",it,Application Software,위키백과 S&P 1500,,sp600,new
+RAL,Ralliant Corp,it,Electronic Equipment & Instruments,위키백과 S&P 1500,,sp600,new
+RCUS,"Arcus Biosciences, Inc.",bio,Biotechnology,위키백과 S&P 1500,,sp600,new
+RDN,"Radian Group, Inc.",insurance,Property & Casualty Insurance,위키백과 S&P 1500,,sp600,new
+RNG,"RingCentral, Inc.",it,Application Software,위키백과 S&P 1500,,sp600,new
+ROG,Rogers Corporation,it,Electronic Components,위키백과 S&P 1500,,sp600,new
+SAFT,"Safety Insurance Group, Inc.",insurance,Property & Casualty Insurance,위키백과 S&P 1500,,sp600,new
+SPNT,SiriusPoint Ltd.,insurance,Reinsurance,위키백과 S&P 1500,,sp600,new
+SPSC,"SPS Commerce, Inc.",it,Application Software,위키백과 S&P 1500,,sp600,new
+SRPT,Sarepta Therapeutics,bio,Biotechnology,위키백과 S&P 1500,,sp600,new
+STC,Stewart Information Services Corporation,insurance,Property & Casualty Insurance,위키백과 S&P 1500,,sp600,new
+SUPN,"Supernus, Inc.",bio,Pharmaceuticals,위키백과 S&P 1500,,sp600,new
+TDC,Teradata,it,IT Consulting & Other Services,위키백과 S&P 1500,,sp600,new
+TENB,"Tenable, Inc.",it,Application Software,위키백과 S&P 1500,,sp600,new
+TGTX,"TG Therapeutics, Inc.",bio,Biotechnology,위키백과 S&P 1500,,sp600,new
+UFCS,"United Fire Group, Inc.",insurance,Property & Casualty Insurance,위키백과 S&P 1500,,sp600,new
+VCEL,Vericel,bio,Biotechnology,위키백과 S&P 1500,,sp600,new
+VIR,"Vir Biotechnology, Inc.",bio,Biotechnology,위키백과 S&P 1500,,sp600,new
+VSAT,"Viasat, Inc.",it,Communications Equipment,위키백과 S&P 1500,,sp600,new
+VSH,Vishay Intertechnology,it,Electronic Components,위키백과 S&P 1500,,sp600,new
+VYX,NCR Voyix,it,IT Consulting & Other Services,위키백과 S&P 1500,,sp600,new
+WK,Workiva,it,Application Software,위키백과 S&P 1500,,sp600,new
+XNCR,Xencor Inc,bio,Biotechnology,위키백과 S&P 1500,,sp600,new
+YOU,"Clear Secure, Inc.",it,Application Software,위키백과 S&P 1500,,sp600,new
