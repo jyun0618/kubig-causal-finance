@@ -359,6 +359,11 @@ def step_expand_compare():
             rows.setdefault(k, {})[smp] = v
     tab = pd.DataFrame.from_dict(rows, orient="index")[cols].rename_axis("항목")
     tab.to_csv(OUT_X / "compare_samples.csv")
+    f = OUT_X / "figures"
+    f.mkdir(parents=True, exist_ok=True)
+    have = [s for s in rq1.SAMPLE_LABEL if (out_dir(s) / "table1_ate.csv").exists()]
+    rq1.plot_ate_by_sample({s: pd.read_csv(out_dir(s) / "table1_ate.csv") for s in have}, f / "ate_by_sample.png")
+    rq1.plot_coef_by_sample({s: pd.read_csv(out_dir(s) / "table2_lineardml_coef.csv") for s in have}, f / "coef_by_sample.png")
     with pd.option_context("display.width", 250, "display.max_columns", 10, "display.max_colwidth", 40):
         print(tab.fillna("").to_string())
     return tab

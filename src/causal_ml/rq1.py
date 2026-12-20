@@ -712,3 +712,61 @@ def plot_main_vs_excl(cmp1, path=None):
              Line2D([], [], color=TEXT2, marker="o", mfc="white", ls="", ms=7, mew=1.5, label="|CAR| > 10%p 제외")]
     _header(fig, "큰 발표 제외: 평균 효과가 얼마나 줄어드나", _model_handles(models, extra), ncol=5)
     return _finish(fig, path)
+
+
+# ---------------------------------------------------------------- 표본 확장 비교 그림
+SAMPLE_LABEL = {"main": "기존 70개사", "x_new": "새 회사만", "x_all": "합친 전체", "x_all_clean": "합친 전체\n(의심 건 제외)"}
+
+
+def plot_ate_by_sample(t1s, path=None):
+    """표본별 평균 효과 (전체). t1s = {표본: table1_ate}. LinearDML = 회사 부트스트랩 구간, 숲 = 기본 구간."""
+    import matplotlib.pyplot as plt
+    _korean_font()
+    smp = [s for s in SAMPLE_LABEL if s in t1s]
+    fig, ax = plt.subplots(figsize=(7.5, 3.8))
+    off = np.linspace(-0.12, 0.12, len(MODELS))
+    for k, m in enumerate(MODELS):
+        for i, s in enumerate(smp):
+            r = t1s[s][(t1s[s].model == m) & (t1s[s]["sample"] == "전체")]
+            if r.empty:
+                continue
+            r = r.iloc[0]
+            lo, hi = _ci(r)
+            ax.plot([i + off[k]] * 2, [lo, hi], color=COLORS[m], lw=1.5, solid_capstyle="round")
+            ax.plot(i + off[k], r.ate, "o", color=COLORS[m], ms=7, mec="white", mew=1)
+    ax.set_xticks(range(len(smp)), [SAMPLE_LABEL[s] for s in smp])
+    ax.set_xlim(-0.5, len(smp) - 0.5)
+    ax.set_ylim(bottom=0)
+    ax.set_ylabel("놀라움 1점당 CAR[0,+1] (%p)")
+    _style(ax, "y")
+    _header(fig, "표본별 평균 효과: 회사를 늘려도 그대로인가", _model_handles(MODELS))
+    fig.text(0.01, -0.02, CI_NOTE, fontsize=7.5, color=TEXT2, va="top")
+    return _finish(fig, path)
+
+
+def plot_coef_by_sample(coefs, path=None):
+    """표본별 LinearDML 계수 (연속 특성 1 SD당) + 회사 부트스트랩 95% 구간. coefs = {표본: table2_lineardml_coef}."""
+    import matplotlib.pyplot as plt
+    _korean_font()
+    smp = [s for s in SAMPLE_LABEL if s in coefs]
+    fig, axes = plt.subplots(1, len(X_CONT), figsize=(13, 3.8), sharey=True)
+    order = ["vol_pre", "hist_sd", "log_dvol", "beat_rate_8q"]
+    for ax, f in zip(axes, order):
+        for i, s in enumerate(smp):
+            r = coefs[s].set_index("term").loc[f]
+            sig = r.boot_ci_low > 0 or r.boot_ci_high < 0
+            c = COLORS["LinearDML"]
+            ax.plot([i, i], [r.boot_ci_low, r.boot_ci_high], color=c, lw=1.5, solid_capstyle="round")
+            ax.plot(i, r.coef, "o", ms=7, mew=1.5, mec=c if not sig else "white", mfc="white" if not sig else c)
+        ax.axhline(0, color=TEXT2, lw=1)
+        ax.set_xticks(range(len(smp)), [SAMPLE_LABEL[s] for s in smp], fontsize=8)
+        ax.set_xlim(-0.5, len(smp) - 0.5)
+        ax.set_title(FEATURE_KO[f], fontsize=10, color=TEXT)
+        _style(ax, "y")
+    axes[0].set_ylabel("1 SD당 효과 변화 (%p)")
+    from matplotlib.lines import Line2D
+    c = COLORS["LinearDML"]
+    h = [Line2D([], [], color=c, marker="o", ls="", ms=7, mec="white", label="회사 단위로도 유의 (구간이 0 밖)"),
+         Line2D([], [], color=c, marker="o", ls="", ms=7, mfc="white", mew=1.5, label="우연과 구분 안 됨 (구간이 0 포함)")]
+    _header(fig, "표본별 LinearDML 계수: 어떤 회사 특성에서 효과가 달라지나 (선 = 회사 부트스트랩 95% 구간)", h)
+    return _finish(fig, path)
