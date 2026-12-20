@@ -1,0 +1,255 @@
+"""Causal ML (RQ1) 전체 실행 → output/causal_ml/ 에 CSV · 그림 저장.
+
+    python causal_ml_pipeline.py            # 지금까지 구현된 모든 단계
+    python causal_ml_pipeline.py data       # 1단계: 데이터 준비 · 점검 · 겹침 그림
+
+명세: docs/causal-ml-rq1.md (단계마다 결과를 확인받고 다음 단계를 추가한다)
+events.csv는 읽기만 한다. 주가 캐시(data/raw/us/prices.csv)가 없으면 먼저
+`from src.did_us.run import prepare; prepare()`를 한 번 실행한다.
+"""
+
+import os
+
+# 작은 데이터에 코어 32개 스레드를 다 쓰면 서로 막혀 수백 배 느려진다 → 스레드 1개 (numpy·lightgbm import 전에)
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+os.environ.setdefault("MPLBACKEND", "Agg")  # 그림은 파일로만 저장
+
+import sys  # noqa: E402
+import warnings  # noqa: E402
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from src.causal_ml import rq1  # noqa: E402
+
+warnings.filterwarnings("ignore", category=FutureWarning)
+warnings.filterwarnings("ignore", category=UserWarning)
+
+
+def step_data(out=rq1.OUT):
+    (out / "figures").mkdir(parents=True, exist_ok=True)
+    d = rq1.prepare_data(check=False)
+    chk = rq1.check_car01(d)  # 불일치면 여기서 멈춘다
+    ds = rq1.design(d)
+
+    check = pd.DataFrame([
+        dict(item="표본 수 (in_main_sample)", value=len(d)),
+        dict(item="회사 수", value=d.ticker.nunique()),
+        *[dict(item=f"표본 수: {rq1.INDUSTRY_KO[i]}", value=int((d.industry == i).sum())) for i in rq1.INDUSTRIES],
+        dict(item="2025~2026년 발표 수 (시간 분할 검증용)", value=int((d.announce_date.dt.year >= 2025).sum())),
+        dict(item="car01_check 결측", value=chk["n_missing_check"]),
+        dict(item="|car01_check − car01| 최대 (%p)", value=chk["max_abs_diff"]),
+        dict(item=f"|차이| > {chk['tol']} 건수", value=chk["n_over_tol"]),
+        dict(item="X 열 수", value=ds["X"].shape[1]),
+        dict(item="W 열 수", value=ds["W"].shape[1]),
+    ])
+    check.to_csv(out / "data_check.csv", index=False)
+    rq1.missing_table(d).to_csv(out / "data_missing.csv", index=False)
+    rq1.summary_table(d).to_csv(out / "data_summary.csv", index=False)
+    ds["scale"].rename_axis("variable").to_csv(out / "x_scale.csv")
+    ov = rq1.overlap_table(d)
+    ov.to_csv(out / "overlap.csv", index=False)
+    rq1.plot_overlap(d, out / "figures" / "overlap_zpast.png")
+
+    with pd.option_context("display.width", 200, "display.max_columns", 30, "display.float_format", "{:.3f}".format):
+        print(check.to_string(index=False), "\n")
+        print("X 열:", list(ds["X"].columns))
+        print("W 열:", list(ds["W"].columns)[:3], "...", f"(총 {ds['W'].shape[1]}개)\n")
+        s = rq1.summary_table(d)
+        print(s[s["sample"] == "전체"].drop(columns="sample").to_string(index=False), "\n")
+        print(s[s["sample"] != "전체"][["sample", "variable", "mean", "std", "50%"]].to_string(index=False), "\n")
+        print(ov.to_string(index=False))
+    return d
+
+
+def _load(drop_large=False):
+    """분석 표본과 모델 입력. drop_large면 |car01| > 10 발표를 빼되, X 표준화는 메인 표본 기준을 그대로 쓴다."""
+    d = rq1.prepare_data()
+    scale = rq1.design(d)["scale"]
+    if drop_large:
+        d = d[d.car01.abs() <= rq1.LARGE_CAR].reset_index(drop=True)
+    return d, rq1.design(d, scale=scale)
+
+
+def step_linear(out=rq1.OUT, n_boot=200, drop_large=False):
+    """2단계: LinearDML → 표1 한 줄, 표2 계수, nuisance R², 회사 단위 부트스트랩 신뢰구간."""
+    out.mkdir(parents=True, exist_ok=True)
+    d, ds = _load(drop_large)
+    est = rq1.fit_linear(ds)
+
+    draws = rq1.firm_bootstrap_linear(d, ds, n_boot=n_boot)
+    draws.to_csv(out / "bootstrap_lineardml.csv", index=False)
+
+    ate = rq1.ate_table(est, ds["X"], d.industry, "LinearDML")
+    ate = ate.merge(rq1.boot_summary(draws, "ate:").rename(columns={"key": "sample"}), on="sample", how="left")
+    t1 = rq1.upsert(out / "table1_ate.csv", pd.concat([rq1.regression_rows(drop_large), ate], ignore_index=True))
+
+    coef = rq1.linear_coef_table(est, ds["X"])
+    coef = coef.merge(rq1.boot_summary(draws, "coef:").rename(columns={"key": "term"}), on="term", how="left")
+    coef.to_csv(out / "table2_lineardml_coef.csv", index=False)
+
+    nu = rq1.upsert(out / "nuisance_scores.csv", rq1.nuisance_table(est, "LinearDML"))
+
+    with pd.option_context("display.width", 200, "display.max_columns", 30, "display.float_format", "{:.3f}".format):
+        print("표1 (놀라움 1점당 CAR[0,+1] %p)\n", t1.to_string(index=False), "\n")
+        print("표2 LinearDML 계수 (연속 특성 1 SD당, 산업은 보험 대비)\n", coef.to_string(index=False), "\n")
+        print("nuisance R² (학습에 안 쓴 묶음 기준)\n", nu.groupby(["model", "nuisance"]).r2.agg(["mean", "min", "max"]), "\n")
+        print(f"부트스트랩 {len(draws)}회, 결측 {int(draws.isna().sum().sum())}개")
+    return est
+
+
+def step_forest(out=rq1.OUT, drop_large=False):
+    """3단계: CausalForestDML → 표1 한 줄, 변수 중요도, 그룹별 평균 CATE (두 모델 모두)."""
+    out.mkdir(parents=True, exist_ok=True)
+    d, ds = _load(drop_large)
+    est_f = rq1.fit_forest(ds)
+    est_l = rq1.fit_linear(ds)  # 그룹별 CATE 비교용 (2단계와 같은 시드라 같은 모델)
+
+    t1 = rq1.upsert(out / "table1_ate.csv", rq1.ate_table(est_f, ds["X"], d.industry, "CausalForestDML"))
+    imp = rq1.forest_importance_table(est_f, ds["X"])
+    imp.to_csv(out / "table2_forest_importance.csv", index=False)
+    gc = pd.concat([rq1.group_cate_table(e, ds["X"], d, m) for e, m in [(est_l, "LinearDML"), (est_f, "CausalForestDML")]],
+                   ignore_index=True)
+    gc.to_csv(out / "table2_group_cate.csv", index=False)
+    nu = rq1.upsert(out / "nuisance_scores.csv", rq1.nuisance_table(est_f, "CausalForestDML"))
+
+    with pd.option_context("display.width", 200, "display.max_columns", 30, "display.float_format", "{:.3f}".format):
+        print("표1 (놀라움 1점당 CAR[0,+1] %p)\n", t1.to_string(index=False), "\n")
+        print("숲 변수 중요도\n", imp.to_string(index=False), "\n")
+        w = gc.pivot_table(index=["grouping", "group"], columns="model", values="cate", sort=False)
+        print("그룹별 평균 CATE\n", gc.to_string(index=False), "\n")
+        print(w.to_string(), "\n")
+        print("nuisance R²\n", nu.groupby(["model", "nuisance"]).r2.agg(["mean", "min", "max"]))
+    return est_f
+
+
+def step_compare(out=rq1.OUT, drop_large=False):
+    """4단계: 두 모델이 같은 특성을 가리키는가 (2·3단계 결과 파일을 읽어 나란히 놓는다)."""
+    coef = pd.read_csv(out / "table2_lineardml_coef.csv")
+    imp = pd.read_csv(out / "table2_forest_importance.csv")
+    gc = pd.read_csv(out / "table2_group_cate.csv")
+    cmp_ = rq1.model_comparison(coef, imp, gc)
+    cmp_.to_csv(out / "table2_model_comparison.csv", index=False)
+    cr = rq1.x_corr(_load(drop_large)[0])
+    cr.rename_axis("variable").to_csv(out / "x_corr.csv")
+    with pd.option_context("display.width", 220, "display.max_columns", 30, "display.float_format", "{:.2f}".format):
+        print(cmp_.drop(columns="feature").to_string(index=False), "\n")
+        print("회사 특성 순위 상관\n", cr)
+    return cmp_
+
+
+def step_validate(out=rq1.OUT):
+    """5단계: 표3 검증 4개 (시간 분할 · 점수 섞기 · 랜덤 변수 추가 · 80% 재표본)."""
+    log = lambda m: print(m, flush=True)  # noqa: E731
+    d = rq1.prepare_data()
+    ds = rq1.design(d)
+    t1 = pd.read_csv(out / "table1_ate.csv")
+    full_ate = {m: float(t1[(t1.model == m) & (t1["sample"] == "전체")].ate.iloc[0]) for m in rq1.MODELS}
+    full_vals = {"LinearDML": pd.read_csv(out / "table2_lineardml_coef.csv").set_index("term").coef.drop("(절편)"),
+                 "CausalForestDML": pd.read_csv(out / "table2_forest_importance.csv").set_index("feature").importance}
+
+    # 1. 시간 분할
+    log("[1/4] 시간 분할")
+    ts = pd.concat([rq1.time_split(d, ds, m) for m in rq1.MODELS], ignore_index=True)
+    ts.to_csv(out / "table3_time_split.csv", index=False)
+
+    # 2. 점수 섞기
+    log("[2/4] 점수 섞기")
+    runs = []
+    for m in rq1.MODELS:
+        recs = rq1.run_many(m, rq1.shuffle_sets(ds, rq1.N_REP["shuffle"][m]), log=log)
+        runs.append(pd.DataFrame(recs).assign(model=m, rep=range(len(recs))))
+    sh_runs = pd.concat(runs, ignore_index=True)
+    sh_runs.to_csv(out / "table3_shuffle_runs.csv", index=False)
+    sh = (sh_runs.groupby("model", sort=False).ate
+          .agg(n_rep="size", mean="mean", sd="std", min="min", max="max", max_abs=lambda s: s.abs().max()).reset_index())
+    sh.insert(1, "real_ate", sh.model.map(full_ate))
+    sh.to_csv(out / "table3_shuffle.csv", index=False)
+
+    # 3. 랜덤 변수 추가
+    log("[3/4] 랜덤 변수 추가")
+    dn = rq1.with_noise(ds)
+    el, ef = rq1.fit_linear(dn), rq1.fit_forest(dn)
+    cl = rq1.linear_coef_table(el, dn["X"]).set_index("term").loc["noise"]
+    fi = rq1.forest_importance_table(ef, dn["X"]).reset_index(names="rank").set_index("feature")
+    rf = pd.DataFrame([
+        dict(model="LinearDML", ate_original=full_ate["LinearDML"], ate_with_noise=float(el.ate(dn["X"])),
+             noise_value=cl.coef, noise_ci_low=cl.ci_low, noise_ci_high=cl.ci_high, noise_p=cl.p,
+             note="noise 계수 (1 SD당 효과 변화, %p)"),
+        dict(model="CausalForestDML", ate_original=full_ate["CausalForestDML"], ate_with_noise=float(ef.ate(dn["X"])),
+             noise_value=fi.loc["noise", "importance"], noise_rank=int(fi.loc["noise", "rank"]) + 1,
+             n_features=len(fi), note="noise 중요도 (합 = 1)")])
+    rf.to_csv(out / "table3_random_feature.csv", index=False)
+    fi.to_csv(out / "table3_random_feature_forest_importance.csv")
+
+    # 4. 80% 재표본
+    log("[4/4] 80% 재표본")
+    runs, summ = [], []
+    for m in rq1.MODELS:
+        recs = pd.DataFrame(rq1.run_many(m, rq1.subsample_sets(ds, rq1.N_REP["subsample"][m]), log=log))
+        runs.append(recs.assign(model=m, rep=range(len(recs))))
+        summ.append(rq1.subsample_summary(recs, full_ate[m], full_vals[m], m))
+    pd.concat(runs, ignore_index=True).to_csv(out / "table3_subsample_runs.csv", index=False)
+    ss = pd.concat(summ, ignore_index=True)
+    ss.to_csv(out / "table3_subsample.csv", index=False)
+
+    with pd.option_context("display.width", 220, "display.max_columns", 30, "display.float_format", "{:.3f}".format):
+        print("\n1. 시간 분할\n", ts.to_string(index=False))
+        print("\n2. 점수 섞기\n", sh.to_string(index=False))
+        print("\n3. 랜덤 변수\n", rf.to_string(index=False))
+        print(fi.to_string())
+        print("\n4. 80% 재표본\n", ss.to_string(index=False))
+
+
+def step_large(out=rq1.OUT):
+    """6단계: |car01| > 10인 발표를 빼고 표1 · 표2를 다시 만든다 → output/causal_ml/excl_large/, 메인과 나란히 비교."""
+    o2 = out / "excl_large"
+    for f in ("table1_ate.csv", "nuisance_scores.csv"):  # upsert가 이전 실행 행을 섞지 않도록
+        (o2 / f).unlink(missing_ok=True)
+    step_linear(o2, drop_large=True)
+    step_forest(o2, drop_large=True)
+    step_compare(o2, drop_large=True)
+
+    k = ["model", "sample"]
+    a, b = pd.read_csv(out / "table1_ate.csv"), pd.read_csv(o2 / "table1_ate.csv")
+    cols = ["n", "ate", "ci_low", "ci_high", "boot_ci_low", "boot_ci_high"]
+    t1 = a[k + cols].merge(b[k + cols], on=k, suffixes=("_main", "_excl"))
+    t1["ratio_excl_main"] = t1.ate_excl / t1.ate_main
+    t1.to_csv(o2 / "main_vs_excl_table1.csv", index=False)
+
+    c = ["name", "linear_coef", "linear_boot_ci_low", "linear_boot_ci_high", "linear_sig_firm_boot",
+         "forest_importance", "forest_rank", "gap_linear", "gap_forest", "same_direction"]
+    t2 = (pd.read_csv(out / "table2_model_comparison.csv")[c]
+          .merge(pd.read_csv(o2 / "table2_model_comparison.csv")[c], on="name", suffixes=("_main", "_excl")))
+    t2.to_csv(o2 / "main_vs_excl_table2.csv", index=False)
+
+    with pd.option_context("display.width", 240, "display.max_columns", 30, "display.float_format", "{:.2f}".format):
+        print("\n===== 메인 vs 큰 발표 제외 =====")
+        print(t1[k + ["n_main", "ate_main", "n_excl", "ate_excl", "ci_low_excl", "ci_high_excl", "ratio_excl_main"]]
+              .to_string(index=False), "\n")
+        print(t2[["name", "linear_coef_main", "linear_coef_excl", "linear_sig_firm_boot_main", "linear_sig_firm_boot_excl",
+                  "forest_rank_main", "forest_rank_excl", "gap_forest_main", "gap_forest_excl",
+                  "same_direction_main", "same_direction_excl"]].to_string(index=False))
+
+
+def step_figures(out=rq1.OUT):
+    """결과 CSV → output/causal_ml/figures/ 그림 (노트북도 같은 함수로 그린다)."""
+    f = out / "figures"
+    f.mkdir(parents=True, exist_ok=True)
+    rq1.plot_ate(pd.read_csv(out / "table1_ate.csv"), f / "table1_ate.png")
+    rq1.plot_group_cate(pd.read_csv(out / "table2_group_cate.csv"), f / "table2_group_cate.png")
+    rq1.plot_time_split(pd.read_csv(out / "table3_time_split.csv"), f / "table3_time_split.png")
+    rq1.plot_main_vs_excl(pd.read_csv(out / "excl_large" / "main_vs_excl_table1.csv"), f / "main_vs_excl_ate.png")
+    print("저장:", sorted(x.name for x in f.iterdir()))
+
+
+STEPS = {"data": step_data, "linear": step_linear, "forest": step_forest, "compare": step_compare,
+         "validate": step_validate, "large": step_large, "figures": step_figures}
+
+if __name__ == "__main__":
+    np.random.seed(rq1.SEED)
+    names = sys.argv[1:] or list(STEPS)
+    for n in names:
+        print(f"\n===== {n} =====")
+        STEPS[n]()
