@@ -1,0 +1,21 @@
+model,nuisance,fold,r2
+LinearDML,T: 놀라움 점수 z_past,1,-0.07660613134765826
+LinearDML,T: 놀라움 점수 z_past,2,-0.047014641766389476
+LinearDML,T: 놀라움 점수 z_past,3,-0.18870669827471875
+LinearDML,T: 놀라움 점수 z_past,4,-0.14403989823809793
+LinearDML,T: 놀라움 점수 z_past,5,-0.136397064901576
+LinearDML,"Y: CAR[0,+1]",1,-0.06354898075201643
+LinearDML,"Y: CAR[0,+1]",2,-0.08106186094641199
+LinearDML,"Y: CAR[0,+1]",3,-0.10215740473541168
+LinearDML,"Y: CAR[0,+1]",4,-0.06272072070781554
+LinearDML,"Y: CAR[0,+1]",5,-0.09742401697289993
+CausalForestDML,T: 놀라움 점수 z_past,1,-0.07660613134765826
+CausalForestDML,T: 놀라움 점수 z_past,2,-0.047014641766389476
+CausalForestDML,T: 놀라움 점수 z_past,3,-0.18870669827471875
+CausalForestDML,T: 놀라움 점수 z_past,4,-0.14403989823809793
+CausalForestDML,T: 놀라움 점수 z_past,5,-0.136397064901576
+CausalForestDML,"Y: CAR[0,+1]",1,-0.06354898075201643
+CausalForestDML,"Y: CAR[0,+1]",2,-0.08106186094641199
+CausalForestDML,"Y: CAR[0,+1]",3,-0.10215740473541168
+CausalForestDML,"Y: CAR[0,+1]",4,-0.06272072070781554
+CausalForestDML,"Y: CAR[0,+1]",5,-0.09742401697289993

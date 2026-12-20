@@ -28,6 +28,9 @@ BASE_INDUSTRY = "insurance"  # 산업 원핫에서 뺄 기준 산업
 
 # 변수 역할 (명세 2장)
 T_COL = "z_past"   # 처치: 회사 직전 8분기 대비 놀라움 점수
+# 처치 정의 비교용 (잣대 비교): z_past = (SUE − 평소 평균) ÷ 평소 SD,  sue_dev = (SUE − 평소 평균) 그대로 (%, 주가 대비)
+TREATMENTS = {"z_past": "놀라움 점수 (평소 대비, 평소 SD로 나눔)",
+              "sue_dev": "SUE − 평소 평균 (% 그대로, 평소 SD로 나누지 않음)"}
 Y_COL = "car01"    # 결과: CAR[0,+1], %p
 GROUP_COL = "ticker"
 X_CONT = ["log_dvol", "hist_sd", "beat_rate_8q", "vol_pre"]  # 효과 차이를 볼 특성 (표준화)
@@ -115,20 +118,29 @@ def prepare_data(prices_path=None, check=True, sample="main"):
     d = load_sample(sample=sample)
     d = add_price_controls(d, prices_path)
     d = add_vol_pre(d, prices_path)
+    d["sue_dev"] = add_sue_dev(d)
     if check:
         check_car01(d)
     return d
 
 
+def add_sue_dev(d):
+    """sue_dev = z_past × max(hist_sd, sd_floor) = (SUE − 직전 8분기 평균), z_past와 같은 지점(±5 SD)에서 잘린 값.
+
+    z_past와 '평소 SD로 나누기'만 다르고 나머지(표본 · 이상치 처리)는 같다. 단위: 주가 대비 %.
+    """
+    return d.z_past * np.maximum(d.hist_sd, d.sd_floor)
+
+
 # ---------------------------------------------------------------- 모델 입력
-def design(d, scale=None):
+def design(d, scale=None, t_col=T_COL):
     """Y, T, X, W, groups와 X 표준화에 쓴 평균·SD.
 
     X: 산업 원핫(기준 = 보험 제외) + 연속 특성 표준화(평균 0, SD 1 → LinearDML 계수를 '1 SD당'으로 읽는다)
     W: quarter · subgroup 원핫(첫 범주 제외) + pre_car
     scale: 다른 표본의 평균·SD로 표준화할 때 (큰 발표 제외 분석에서 메인 표본 기준을 써 계수 단위를 맞춘다)
     """
-    used = [Y_COL, T_COL, GROUP_COL, "industry"] + X_CONT + W_CAT + W_CONT
+    used = [Y_COL, t_col, GROUP_COL, "industry"] + X_CONT + W_CAT + W_CONT
     miss = d[used].isna().sum()
     if miss.any():
         raise ValueError(f"결측 있음: {miss[miss > 0].to_dict()}")
@@ -145,7 +157,7 @@ def design(d, scale=None):
     bad = [c for c in list(X.columns) + list(W.columns) if c in FORBIDDEN or c.startswith("z_")]
     if bad:
         raise ValueError(f"X/W에 넣으면 안 되는 열: {bad}")
-    return dict(Y=d[Y_COL].to_numpy(float), T=d[T_COL].to_numpy(float), X=X, W=W,
+    return dict(Y=d[Y_COL].to_numpy(float), T=d[t_col].to_numpy(float), X=X, W=W,
                 groups=d[GROUP_COL].to_numpy(), scale=scale)
 
 
@@ -769,4 +781,35 @@ def plot_coef_by_sample(coefs, path=None):
     h = [Line2D([], [], color=c, marker="o", ls="", ms=7, mec="white", label="회사 단위로도 유의 (구간이 0 밖)"),
          Line2D([], [], color=c, marker="o", ls="", ms=7, mfc="white", mew=1.5, label="우연과 구분 안 됨 (구간이 0 포함)")]
     _header(fig, "표본별 LinearDML 계수: 어떤 회사 특성에서 효과가 달라지나 (선 = 회사 부트스트랩 95% 구간)", h)
+    return _finish(fig, path)
+
+
+# ---------------------------------------------------------------- 잣대 비교 그림
+def plot_scale_compare(tabs, path=None):
+    """예측 난이도 3그룹별 효과 ÷ 평균 효과. tabs = {패널 제목: scale_compare.csv}.
+    찬 점 · 실선 = 평소 대비 점수(z_past), 빈 점 · 점선 = 같은 % 기준(sue_dev). 평평할수록 투자자 판단에 맞는 잣대."""
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+    _korean_font()
+    fig, axes = plt.subplots(1, len(tabs), figsize=(5.2 * len(tabs), 3.9), sharey=True, squeeze=False)
+    x = [0, 1, 2]
+    for ax, (title, t) in zip(axes[0], tabs.items()):
+        for m in MODELS:
+            for treat, filled, ls in [("z_past", True, "-"), ("sue_dev", False, "--")]:
+                r = t[(t.model == m) & (t.treatment == treat)].iloc[0]
+                y = [r.rel_low, r.rel_mid, r.rel_high]
+                ax.plot(x, y, color=COLORS[m], lw=1.5, ls=ls, alpha=0.9)
+                ax.plot(x, y, "o", ms=7, color=COLORS[m], mfc=COLORS[m] if filled else "white", mec=COLORS[m] if not filled else "white",
+                        mew=1.5 if not filled else 1)
+        ax.axhline(1, color=TEXT2, lw=1, ls=":")
+        ax.set_xticks(x, ["하\n(안정적)", "중", "상\n(들쭉날쭉)"])
+        ax.set_xlim(-0.4, 2.4)
+        ax.set_ylim(0, 1.8)
+        ax.set_title(title, fontsize=10, color=TEXT)
+        ax.set_xlabel("실적 예측 난이도 3그룹 (평소 서프라이즈가 들쭉날쭉한 정도)")
+        _style(ax, "y")
+    axes[0][0].set_ylabel("그룹 효과 ÷ 평균 효과")
+    h = _model_handles(MODELS, [Line2D([], [], color=TEXT2, marker="o", ls="-", ms=7, mec="white", label="평소 대비 점수 (지금 처치)"),
+                                Line2D([], [], color=TEXT2, marker="o", mfc="white", ls="--", ms=7, mew=1.5, label="같은 % 기준 (평소로 안 나눔)")])
+    _header(fig, "잣대 비교: 어느 잣대로 재야 회사 간 반응이 평평한가 (점선 1 = 평균과 같음)", h, ncol=4)
     return _finish(fig, path)

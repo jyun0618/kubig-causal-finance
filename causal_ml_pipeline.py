@@ -8,6 +8,10 @@
     python causal_ml_pipeline.py --sample x_all              # 표본: x_orig_gics | x_new | x_all | x_all_clean
     python causal_ml_pipeline.py expand_compare              # 표본별 결과 비교표 → compare_samples.csv
 
+잣대 비교 (처치를 '평소 SD로 나누지 않은 서프라이즈'로 바꿔 같은 분석, 결과는 <폴더>_sue_dev/):
+    python causal_ml_pipeline.py linear forest --treatment sue_dev [--sample x_all]
+    python causal_ml_pipeline.py scale_compare [--sample x_all]   # → <폴더>_sue_dev/scale_compare.csv
+
 명세: docs/causal-ml-rq1.md (단계마다 결과를 확인받고 다음 단계를 추가한다)
 events.csv는 읽기만 한다. 주가 캐시(data/raw/us/prices.csv)가 없으면 먼저
 `from src.did_us.run import prepare; prepare()`를 한 번 실행한다.
@@ -35,20 +39,29 @@ warnings.filterwarnings("ignore", category=UserWarning)
 SAMPLE = "main"  # --sample 로 바꾼다 (rq1.SAMPLES)
 
 
+TREAT = "z_past"  # --treatment 로 바꾼다 (rq1.TREATMENTS)
+
+
 def _data(check=True):
     return rq1.prepare_data(check=check, sample=SAMPLE)
 
 
-def out_dir(sample):
+def _design(d, scale=None):
+    return rq1.design(d, scale=scale, t_col=TREAT)
+
+
+def out_dir(sample, treat="z_past"):
+    """결과 폴더. 처치가 z_past가 아니면 폴더 이름 뒤에 _<처치>를 붙인다 (예: output/causal_ml_sue_dev/)."""
     from src.causal_ml.expand import OUT_X
-    return rq1.OUT if sample == "main" else OUT_X / sample
+    base = rq1.OUT if sample == "main" else OUT_X / sample
+    return base if treat == "z_past" else base.with_name(f"{base.name}_{treat}")
 
 
 def step_data(out=rq1.OUT):
     (out / "figures").mkdir(parents=True, exist_ok=True)
     d = _data(check=False)
     chk = rq1.check_car01(d)  # 불일치면 여기서 멈춘다
-    ds = rq1.design(d)
+    ds = _design(d)
 
     check = pd.DataFrame([
         dict(item="표본 수 (in_main_sample)", value=len(d)),
@@ -83,10 +96,10 @@ def step_data(out=rq1.OUT):
 def _load(drop_large=False):
     """분석 표본과 모델 입력. drop_large면 |car01| > 10 발표를 빼되, X 표준화는 메인 표본 기준을 그대로 쓴다."""
     d = _data()
-    scale = rq1.design(d)["scale"]
+    scale = _design(d)["scale"]
     if drop_large:
         d = d[d.car01.abs() <= rq1.LARGE_CAR].reset_index(drop=True)
-    return d, rq1.design(d, scale=scale)
+    return d, _design(d, scale=scale)
 
 
 def step_linear(out=rq1.OUT, n_boot=200, drop_large=False):
@@ -100,7 +113,8 @@ def step_linear(out=rq1.OUT, n_boot=200, drop_large=False):
 
     ate = rq1.ate_table(est, ds["X"], d.industry, "LinearDML")
     ate = ate.merge(rq1.boot_summary(draws, "ate:").rename(columns={"key": "sample"}), on="sample", how="left")
-    t1 = rq1.upsert(out / "table1_ate.csv", pd.concat([rq1.regression_rows(drop_large) if SAMPLE == "main" else None, ate], ignore_index=True))
+    t1 = rq1.upsert(out / "table1_ate.csv", pd.concat([rq1.regression_rows(drop_large) if (SAMPLE, TREAT) == ("main", "z_past") else None, ate],
+                                                            ignore_index=True))
 
     coef = rq1.linear_coef_table(est, ds["X"])
     coef = coef.merge(rq1.boot_summary(draws, "coef:").rename(columns={"key": "term"}), on="term", how="left")
@@ -160,7 +174,7 @@ def step_validate(out=rq1.OUT):
     """5단계: 표3 검증 4개 (시간 분할 · 점수 섞기 · 랜덤 변수 추가 · 80% 재표본)."""
     log = lambda m: print(m, flush=True)  # noqa: E731
     d = _data()
-    ds = rq1.design(d)
+    ds = _design(d)
     t1 = pd.read_csv(out / "table1_ate.csv")
     full_ate = {m: float(t1[(t1.model == m) & (t1["sample"] == "전체")].ate.iloc[0]) for m in rq1.MODELS}
     full_vals = {"LinearDML": pd.read_csv(out / "table2_lineardml_coef.csv").set_index("term").coef.drop("(절편)"),
@@ -369,7 +383,55 @@ def step_expand_compare():
     return tab
 
 
-STEPS = {"expand_data": step_expand_data, "expand_compare": step_expand_compare, "data": step_data, "linear": step_linear, "forest": step_forest, "compare": step_compare,
+def step_scale_compare(out=None):
+    """잣대 비교: 같은 표본을 z_past(평소 SD로 나눔)와 sue_dev(나누지 않음)로 돌린 결과에서
+    예측 난이도(hist_sd) 3그룹별 효과가 어느 잣대에서 더 평평한가 → <sue_dev 폴더>/scale_compare.csv.
+
+    평소 SD를 s라 하면, 투자자가 '평소 대비'로 판단할 때(②) z_past 효과는 그룹 간 평평하고 sue_dev 효과는 s에 반비례한다.
+    '절대 크기'로 판단할 때(①) sue_dev 효과가 평평하고 z_past 효과는 s에 비례한다.
+    참고용 γ: 효과 ∝ s^γ 로 놓을 때 z_past 기준 γ = log(상/하 비) ÷ log(s 상/하 비). 0이면 ②, 1이면 ①.
+    """
+    oz, os_ = out_dir(SAMPLE, "z_past"), out_dir(SAMPLE, "sue_dev")
+    d = _data(check=False)
+    g = rq1.groupings(d)["예측 난이도 (hist_sd) 3분위"]
+    s = np.maximum(d.hist_sd, d.sd_floor)
+    s_med = s.groupby(g).median()
+    s_ratio = s_med["상"] / s_med["하"]
+    rows = []
+    for treat, o in [("z_past", oz), ("sue_dev", os_)]:
+        gc = pd.read_csv(o / "table2_group_cate.csv")
+        gc = gc[gc.grouping == "예측 난이도 (hist_sd) 3분위"].set_index(["model", "group"])
+        t1 = pd.read_csv(o / "table1_ate.csv").set_index(["model", "sample"])
+        for m in rq1.MODELS:
+            c = gc.loc[m].cate
+            ate = t1.loc[(m, "전체"), "ate"]
+            r = c["상"] / c["하"]
+            gamma = np.log(r) / np.log(s_ratio) + (1 if treat == "sue_dev" else 0)
+            rows.append(dict(sample=SAMPLE, treatment=treat, model=m, ate=ate, cate_low=c["하"], cate_mid=c["중"],
+                             cate_high=c["상"], rel_low=c["하"] / ate, rel_mid=c["중"] / ate, rel_high=c["상"] / ate,
+                             ratio_high_low=r, s_median_low=s_med["하"], s_median_high=s_med["상"], s_ratio=s_ratio,
+                             gamma=gamma))
+    tab = pd.DataFrame(rows)
+    # LinearDML: 예측 난이도 1 SD당 효과 변화 ÷ 평균 효과 (회사 부트스트랩 95% 구간)
+    rel = []
+    for treat, o in [("z_past", oz), ("sue_dev", os_)]:
+        b = pd.read_csv(o / "bootstrap_lineardml.csv")
+        co = pd.read_csv(o / "table2_lineardml_coef.csv").set_index("term").coef
+        t1 = pd.read_csv(o / "table1_ate.csv").set_index(["model", "sample"])
+        q = b["coef:hist_sd"] / b["ate:전체"]
+        rel.append(dict(treatment=treat, rel_coef=co["hist_sd"] / t1.loc[("LinearDML", "전체"), "ate"],
+                        rel_ci_low=q.quantile(0.025), rel_ci_high=q.quantile(0.975)))
+    tab = tab.merge(pd.DataFrame(rel), on="treatment", how="left")
+    tab.to_csv(os_ / "scale_compare.csv", index=False)
+    (os_ / "figures").mkdir(parents=True, exist_ok=True)
+    rq1.plot_scale_compare({rq1.SAMPLES[SAMPLE]: tab}, os_ / "figures" / "scale_compare.png")
+    with pd.option_context("display.width", 250, "display.max_columns", 30, "display.float_format", "{:.3f}".format):
+        print(f"평소 SD 중앙값: 하 {s_med['하']:.3f}% · 상 {s_med['상']:.3f}% (상/하 = {s_ratio:.1f}배)\n")
+        print(tab.drop(columns=["sample", "s_median_low", "s_median_high", "s_ratio"]).to_string(index=False))
+    return tab
+
+
+STEPS = {"expand_data": step_expand_data, "expand_compare": step_expand_compare, "scale_compare": step_scale_compare, "data": step_data, "linear": step_linear, "forest": step_forest, "compare": step_compare,
          "validate": step_validate, "large": step_large, "figures": step_figures}
 
 if __name__ == "__main__":
@@ -379,11 +441,17 @@ if __name__ == "__main__":
         k = args.index("--sample")
         SAMPLE = args[k + 1]
         del args[k:k + 2]
+    if "--treatment" in args:
+        k = args.index("--treatment")
+        TREAT = args[k + 1]
+        del args[k:k + 2]
     if SAMPLE not in rq1.SAMPLES:
         raise SystemExit(f"--sample 은 {list(rq1.SAMPLES)} 중 하나")
+    if TREAT not in rq1.TREATMENTS:
+        raise SystemExit(f"--treatment 는 {list(rq1.TREATMENTS)} 중 하나")
     names = args or [n for n in STEPS if not n.startswith("expand")]  # 확장 단계는 이름을 줘야 돈다
-    out = out_dir(SAMPLE)
-    print(f"표본: {SAMPLE} ({rq1.SAMPLES[SAMPLE]}) → {out}")
+    out = out_dir(SAMPLE, TREAT)
+    print(f"표본: {SAMPLE} ({rq1.SAMPLES[SAMPLE]}), 처치: {TREAT} ({rq1.TREATMENTS[TREAT]}) → {out}")
     for n in names:
         print(f"\n===== {n} =====")
         STEPS[n]() if n.startswith("expand") else STEPS[n](out=out)
