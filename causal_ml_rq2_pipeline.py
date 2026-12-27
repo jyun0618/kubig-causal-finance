@@ -4,7 +4,7 @@
     python causal_ml_rq2_pipeline.py data linear  # 일부 단계만
     python causal_ml_rq2_pipeline.py --n-boot 50  # 회사 부트스트랩 횟수 (기본 200)
 
-명세: docs/causal-ml-rq2.md
+명세: docs/specs/causal-ml-rq2.md
 입력은 RQ2 회귀 표본 output/rq2/rq2_sample.csv 하나다 (없으면 먼저 `python rq2_pipeline.py`). 주가 캐시는 필요 없다.
 """
 

@@ -1,6 +1,6 @@
 """Causal ML (RQ2): 예상을 넘겼을 때의 주가 반응이 '과거에 얼마나 자주 넘겼나(HBR)'에 따라 다른가.
 
-명세: docs/causal-ml-rq2.md (노션 「적용방안」 9주차 설계를 따른다)
+명세: docs/specs/causal-ml-rq2.md (노션 「적용방안」 9주차 설계를 따른다)
 
 RQ2 회귀(src/did_us/rq2.py)가 저장한 회귀 표본 output/rq2/rq2_sample.csv를 읽기만 한다.
   → 회귀와 표본·변수가 완전히 같다 (1,274건, 70개사, 일치 제외). 주가 캐시가 없어도 돌아간다.

@@ -8,7 +8,7 @@ yfinance
 # Python 3.9에서는 pyfixest==0.25.4 (그 이후 버전은 3.10 이상 필요). Colab 등 3.10 이상은 최신 버전
 pyfixest
 
-# Causal ML (src/causal_ml/, docs/plans/causal-ml-rq1.md)
+# Causal ML (src/causal_ml/, docs/specs/causal-ml-rq1.md)
 econml
 lightgbm
 statsmodels

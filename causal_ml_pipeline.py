@@ -12,7 +12,7 @@
     python causal_ml_pipeline.py linear forest --treatment sue_dev [--sample x_all]
     python causal_ml_pipeline.py scale_compare [--sample x_all]   # → <폴더>_sue_dev/scale_compare.csv
 
-명세: docs/causal-ml-rq1.md (단계마다 결과를 확인받고 다음 단계를 추가한다)
+명세: docs/specs/causal-ml-rq1.md (단계마다 결과를 확인받고 다음 단계를 추가한다)
 events.csv는 읽기만 한다. 주가 캐시(data/raw/us/prices.csv)가 없으면 먼저
 `from src.did_us.run import prepare; prepare()`를 한 번 실행한다.
 """

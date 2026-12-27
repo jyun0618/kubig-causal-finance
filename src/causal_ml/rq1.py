@@ -1,6 +1,6 @@
 """Causal ML (RQ1): 놀라움 점수(z_past)가 주가 반응(CAR[0,+1])에 주는 효과가 회사별로 어떻게 다른가.
 
-명세: docs/causal-ml-rq1.md
+명세: docs/specs/causal-ml-rq1.md
 
 공통 파이프라인이 저장한 output/{industry}/events.csv를 읽기만 한다 (다시 만들지 않는다).
 주가 캐시(data/raw/us/prices.csv)에서 계산해 붙이는 변수:
